@@ -1,0 +1,1717 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistem Kontrol & Checklist Pemeliharaan IPAL Medis Klinik</title>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              200: '#bae6fd',
+              500: '#0ea5e9',
+              600: '#0284c7',
+              700: '#0369a1',
+              800: '#075985',
+              900: '#0c4a6e',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Print Styles untuk Laporan Logbook Resmi */
+    @media print {
+      body {
+        background-color: #ffffff !important;
+        color: #000000 !important;
+        font-size: 11pt;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      .print-container {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+      table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        page-break-inside: auto;
+      }
+      tr {
+        page-break-inside: avoid;
+        page-break-after: auto;
+      }
+      th, td {
+        border: 1px solid #334155 !important;
+        padding: 6px 8px !important;
+        font-size: 9.5pt !important;
+      }
+      thead {
+        display: table-header-group;
+        background-color: #f1f5f9 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-brand-100 selection:text-brand-900">
+
+  <!-- Toast Notification Container (Pengganti alert) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0 no-print"></div>
+
+  <!-- Modal Konfirmasi Kustom (Pengganti confirm) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6 animate-fade-in">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <h3 id="confirm-title" class="text-lg font-bold text-slate-900">Konfirmasi Tindakan</h3>
+      </div>
+      <p id="confirm-message" class="text-sm text-slate-600 mb-6 leading-relaxed">Apakah Anda yakin ingin melanjutkan tindakan ini?</p>
+      <div class="flex justify-end gap-2">
+        <button id="confirm-cancel-btn" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition">Batal</button>
+        <button id="confirm-ok-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 transition">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HEADER UTAMA (LAYAR) -->
+  <header class="bg-gradient-to-r from-slate-900 via-brand-900 to-slate-900 text-white shadow-lg no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <!-- Brand & Judul -->
+        <div class="flex items-start sm:items-center gap-3.5">
+          <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center shrink-0 text-emerald-300 shadow-inner">
+            <i data-lucide="activity" class="w-7 h-7"></i>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                Sistem Monitoring Lingkungan
+              </span>
+              <span class="text-xs text-slate-300">7 Tahap Unit Pengolahan</span>
+            </div>
+            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white mt-0.5">
+              Kontrol & Checklist Pemeliharaan IPAL Medis
+            </h1>
+          </div>
+        </div>
+
+        <!-- Aksi Cepat Header -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="saveSessionToLogbook()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+            <i data-lucide="clipboard-check" class="w-4 h-4"></i>
+            <span>Simpan Sesi ke Logbook</span>
+          </button>
+          <button onclick="printReport()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 text-sm font-medium transition cursor-pointer">
+            <i data-lucide="printer" class="w-4 h-4"></i>
+            <span>Cetak Laporan</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bar Identitas Operasional (Editable & Auto-save) -->
+      <div class="mt-5 pt-4 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white/5 border border-white/10 rounded-xl px-3.5 py-2">
+          <label for="meta-clinic" class="block text-[11px] font-medium text-brand-200 uppercase tracking-wider">Nama Fasilitas / Klinik</label>
+          <input id="meta-clinic" type="text" placeholder="Contoh: Klinik Pratama Sehat Sentosa"
+            class="w-full bg-transparent text-sm font-semibold text-white placeholder-slate-400 focus:outline-none mt-0.5" />
+        </div>
+        <div class="bg-white/5 border border-white/10 rounded-xl px-3.5 py-2">
+          <label for="meta-officer" class="block text-[11px] font-medium text-brand-200 uppercase tracking-wider">Petugas / PJ IPAL</label>
+          <input id="meta-officer" type="text" placeholder="Nama Petugas Sanitasi / Teknisi"
+            class="w-full bg-transparent text-sm font-semibold text-white placeholder-slate-400 focus:outline-none mt-0.5" />
+        </div>
+        <div class="bg-white/5 border border-white/10 rounded-xl px-3.5 py-2">
+          <label for="meta-leader" class="block text-[11px] font-medium text-brand-200 uppercase tracking-wider">Pimpinan / Penanggung Jawab</label>
+          <input id="meta-leader" type="text" placeholder="Nama Kepala Klinik (Untuk TTD)"
+            class="w-full bg-transparent text-sm font-semibold text-white placeholder-slate-400 focus:outline-none mt-0.5" />
+        </div>
+        <div class="bg-white/5 border border-white/10 rounded-xl px-3.5 py-2">
+          <label for="meta-date" class="block text-[11px] font-medium text-brand-200 uppercase tracking-wider">Tanggal Inspeksi Aktif</label>
+          <input id="meta-date" type="date"
+            class="w-full bg-transparent text-sm font-semibold text-white focus:outline-none mt-0.5 [color-scheme:dark]" />
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- KOP LAPORAN RESMI (HANYA MUNCUL SAAT PRINT) -->
+  <div class="hidden print-only mb-6 border-b-2 border-slate-800 pb-4">
+    <div class="flex justify-between items-start">
+      <div>
+        <h2 class="text-lg font-bold uppercase tracking-wide text-slate-900">LOGBOOK KONTROL & PEMELIHARAAN RUTIN IPAL MEDIS</h2>
+        <p id="print-clinic-name" class="text-sm font-semibold text-slate-700 mt-0.5">Fasilitas Kesehatan / Klinik</p>
+        <p class="text-xs text-slate-600 mt-0.5">Alur Proses: Grease Trap &rarr; Sedimentasi &rarr; Anaerob &rarr; Aerob &rarr; Filter Silika &rarr; Filter Karbon &rarr; Chlorinase</p>
+      </div>
+      <div class="text-right text-xs text-slate-700">
+        <p><strong>Tanggal Inspeksi:</strong> <span id="print-date">-</span></p>
+        <p><strong>Petugas / PJ IPAL:</strong> <span id="print-officer">-</span></p>
+        <p><strong>Waktu Cetak:</strong> <span id="print-timestamp">-</span></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- KONTEN UTAMA -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 print-container">
+
+    <!-- 1. DASHBOARD RINGKASAN & STATUS JATUH TEMPO -->
+    <section aria-label="Ringkasan Status Pemeliharaan" class="mb-6 no-print">
+      <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+        <!-- Kartu Total Tugas -->
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Item Kontrol</span>
+            <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">
+              <i data-lucide="layers" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="mt-3">
+            <div id="stat-total" class="text-2xl sm:text-3xl font-extrabold text-slate-900">0</div>
+            <p class="text-xs text-slate-500 mt-0.5">7 Unit Kompartemen IPAL</p>
+          </div>
+        </div>
+
+        <!-- Kartu Jatuh Tempo Hari Ini / Terlambat -->
+        <div onclick="quickFilterStatus('due')" class="bg-white hover:border-rose-300 rounded-2xl p-4 border border-slate-200 shadow-xs flex flex-col justify-between cursor-pointer transition group">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-rose-600 uppercase tracking-wider">Jatuh Tempo</span>
+            <div class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 group-hover:bg-rose-100 flex items-center justify-center transition">
+              <i data-lucide="bell-ring" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="mt-3">
+            <div id="stat-due" class="text-2xl sm:text-3xl font-extrabold text-rose-600">0</div>
+            <p class="text-xs text-slate-500 mt-0.5">Perlu dikerjakan hari ini</p>
+          </div>
+        </div>
+
+        <!-- Kartu Selesai / Terjadwal Aman -->
+        <div onclick="quickFilterStatus('done')" class="bg-white hover:border-emerald-300 rounded-2xl p-4 border border-slate-200 shadow-xs flex flex-col justify-between cursor-pointer transition group">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-emerald-600 uppercase tracking-wider">Selesai / Aman</span>
+            <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 group-hover:bg-emerald-100 flex items-center justify-center transition">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="mt-3">
+            <div id="stat-done" class="text-2xl sm:text-3xl font-extrabold text-emerald-600">0</div>
+            <p class="text-xs text-slate-500 mt-0.5">Sudah dikerjakan sesuai siklus</p>
+          </div>
+        </div>
+
+        <!-- Kartu Progres Kepatuhan -->
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-brand-600 uppercase tracking-wider">Kepatuhan Jadwal</span>
+            <div class="w-8 h-8 rounded-lg bg-brand-50 text-brand-600 flex items-center justify-center">
+              <i data-lucide="gauge" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="mt-3">
+            <div class="flex items-baseline gap-1">
+              <span id="stat-percent" class="text-2xl sm:text-3xl font-extrabold text-brand-700">0%</span>
+            </div>
+            <div class="w-full bg-slate-100 h-2 rounded-full mt-1.5 overflow-hidden">
+              <div id="stat-bar" class="bg-brand-600 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Kartu Ringkasan per Siklus -->
+        <div class="col-span-2 lg:col-span-1 bg-slate-900 text-white rounded-2xl p-4 shadow-xs flex flex-col justify-between">
+          <div class="text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">Beban per Frekuensi</div>
+          <div id="freq-summary-list" class="space-y-1 text-xs">
+            <!-- Diisi dinamis oleh JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- NAVIGASI TAB UTAMA -->
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-5 border-b border-slate-200 pb-3 no-print">
+      <nav class="flex flex-wrap gap-2" aria-label="Navigasi Halaman">
+        <button id="tab-btn-checklist" onclick="switchTab('checklist')" class="tab-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-brand-600 text-white shadow-xs transition cursor-pointer">
+          <i data-lucide="list-checks" class="w-4 h-4"></i>
+          <span>Checklist Pemeliharaan</span>
+        </button>
+        <button id="tab-btn-flow" onclick="switchTab('flow')" class="tab-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition cursor-pointer">
+          <i data-lucide="git-commit-horizontal" class="w-4 h-4"></i>
+          <span>Alur 7 Tahap & Matriks Jadwal</span>
+        </button>
+        <button id="tab-btn-logbook" onclick="switchTab('logbook')" class="tab-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition cursor-pointer">
+          <i data-lucide="history" class="w-4 h-4"></i>
+          <span>Logbook Riwayat</span>
+          <span id="logbook-badge" class="ml-1 px-2 py-0.5 text-xs rounded-full bg-slate-100 text-slate-700">0</span>
+        </button>
+      </nav>
+
+      <!-- Backup & Reset Tools -->
+      <div class="flex items-center gap-2">
+        <button onclick="exportBackupJSON()" title="Unduh Backup Data JSON" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition cursor-pointer">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span>Export JSON</span>
+        </button>
+        <label title="Pulihkan Backup Data JSON" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition cursor-pointer">
+          <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+          <span>Import JSON</span>
+          <input type="file" id="import-json-input" accept=".json" class="hidden" onchange="importBackupJSON(event)" />
+        </label>
+        <button onclick="confirmResetDaily()" title="Reset status harian untuk shift/hari baru" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-amber-50 border border-amber-200 text-amber-800 hover:bg-amber-100 transition cursor-pointer">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span>Reset Harian</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: CHECKLIST PEMELIHARAAN LENGKAP                                 -->
+    <!-- ===================================================================== -->
+    <div id="view-checklist" class="tab-view">
+      <!-- Panel Filter -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 mb-5 shadow-xs no-print">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+          <!-- Filter Unit Proses -->
+          <div class="md:col-span-4">
+            <label for="filter-unit" class="block text-xs font-semibold text-slate-600 mb-1.5">Filter Unit Proses IPAL (Urutan 1–7)</label>
+            <select id="filter-unit" onchange="renderChecklist()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:border-brand-500 focus:bg-white focus:outline-none">
+              <option value="all">Semua Unit Proses (1 s/d 7)</option>
+              <option value="1">1. Grease Trap (Penangkap Lemak & Minyak)</option>
+              <option value="2">2. Bak Sedimentasi Awal (Pengendapan Fisik)</option>
+              <option value="3">3. Biofilter Anaerob (Sarang Tawon / Bio-Ball)</option>
+              <option value="4">4. Biofilter Aerob (Bio-Ball + Aerasi Blower)</option>
+              <option value="5">5. Tabung Filter 1 (Pasir Silika)</option>
+              <option value="6">6. Tabung Filter 2 (Karbon Aktif)</option>
+              <option value="7">7. Chlorinase / In-Line Chlorinator (Desinfeksi)</option>
+            </select>
+          </div>
+
+          <!-- Filter Frekuensi Jadwal -->
+          <div class="md:col-span-3">
+            <label for="filter-freq" class="block text-xs font-semibold text-slate-600 mb-1.5">Filter Jadwal Pemeliharaan</label>
+            <select id="filter-freq" onchange="renderChecklist()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:border-brand-500 focus:bg-white focus:outline-none">
+              <option value="all">Semua Jadwal</option>
+              <option value="Harian">Harian (Setiap Hari)</option>
+              <option value="Mingguan">Mingguan / 2x Seminggu</option>
+              <option value="Bulanan">Bulanan (1x Sebulan)</option>
+              <option value="3 Bulanan">Triwulan (Setiap 3 Bulan)</option>
+              <option value="6 Bulanan">Semester (Setiap 6 Bulan)</option>
+              <option value="12 Bulanan">Tahunan (Setiap 12 Bulan)</option>
+            </select>
+          </div>
+
+          <!-- Filter Status -->
+          <div class="md:col-span-3">
+            <label for="filter-status" class="block text-xs font-semibold text-slate-600 mb-1.5">Status Pelaksanaan</label>
+            <select id="filter-status" onchange="renderChecklist()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:border-brand-500 focus:bg-white focus:outline-none">
+              <option value="all">Semua Status</option>
+              <option value="due">Jatuh Tempo Hari Ini</option>
+              <option value="done">Sudah Selesai / Terjadwal Aman</option>
+            </select>
+          </div>
+
+          <!-- Pencarian -->
+          <div class="md:col-span-2">
+            <label for="filter-search" class="block text-xs font-semibold text-slate-600 mb-1.5">Cari Tugas</label>
+            <div class="relative">
+              <input id="filter-search" type="text" oninput="renderChecklist()" placeholder="Kata kunci..."
+                class="w-full rounded-xl border border-slate-300 bg-slate-50 pl-9 pr-3 py-2.5 text-sm text-slate-800 focus:border-brand-500 focus:bg-white focus:outline-none" />
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Daftar Checklist (Tampilan Kartu Interaktif di Layar) -->
+      <div id="checklist-container" class="space-y-6 no-print">
+        <!-- Diisi oleh JavaScript -->
+      </div>
+
+      <!-- Tabel Khusus Cetak (Print-Only Checklist Table) -->
+      <div class="hidden print-only">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 5%;">No</th>
+              <th style="width: 18%;">Unit Proses</th>
+              <th style="width: 28%;">Item Pemeriksaan & Pemeliharaan</th>
+              <th style="width: 11%;">Jadwal</th>
+              <th style="width: 16%;">Standar / Parameter</th>
+              <th style="width: 10%;">Status</th>
+              <th style="width: 12%;">Catatan / Tgl Selesai</th>
+            </tr>
+          </thead>
+          <tbody id="print-checklist-tbody">
+            <!-- Diisi dinamis saat cetak -->
+          </tbody>
+        </table>
+
+        <!-- Kolom Tanda Tangan Resmi (Print-Only) -->
+        <div class="mt-10 grid grid-cols-2 gap-8 text-center text-xs text-slate-800">
+          <div>
+            <p>Dilaksanakan & Diperiksa Oleh,</p>
+            <p class="font-semibold">Petugas Sanitasi / Penanggung Jawab IPAL</p>
+            <div class="h-16"></div>
+            <p id="print-sign-officer" class="font-bold underline">( ........................................ )</p>
+          </div>
+          <div>
+            <p>Mengetahui & Menyetujui,</p>
+            <p class="font-semibold">Pimpinan / Kepala Klinik</p>
+            <div class="h-16"></div>
+            <p id="print-sign-leader" class="font-bold underline">( ........................................ )</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: ALUR 7 TAHAP VISUAL & MATRIKS JADWAL PEMELIHARAAN              -->
+    <!-- ===================================================================== -->
+    <div id="view-flow" class="tab-view hidden no-print">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs mb-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Diagram Alur Proses Pengolahan Limbah (7 Tahap)</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Klik pada salah satu unit proses di bawah ini untuk melihat SOP operasional dan jadwal pemeliharaan spesifik.</p>
+          </div>
+          <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-brand-50 text-brand-700 border border-brand-200 self-start">
+            <i data-lucide="arrow-right-circle" class="w-3.5 h-3.5"></i>
+            Alur Berurutan Hulu ke Hilir
+          </span>
+        </div>
+
+        <!-- Stepper Interaktif 7 Tahap -->
+        <div id="flow-nodes-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3">
+          <!-- Diisi oleh JS -->
+        </div>
+
+        <!-- Panel Detail Unit Terpilih -->
+        <div id="flow-detail-panel" class="mt-6 rounded-2xl bg-slate-50 border border-slate-200 p-5">
+          <!-- Diisi oleh JS -->
+        </div>
+      </div>
+
+      <!-- Tabel Matriks Kalender Jadwal Lengkap -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs">
+        <h3 class="text-base sm:text-lg font-bold text-slate-900 mb-1">Matriks Master Jadwal Pemeliharaan Rutin IPAL</h3>
+        <p class="text-xs sm:text-sm text-slate-500 mb-4">Panduan ringkas kapan setiap tindakan perawatan harus dilakukan pada masing-masing unit.</p>
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 text-xs uppercase tracking-wider border-b border-slate-200">
+                <th class="p-3.5 font-bold">Urutan & Unit IPAL</th>
+                <th class="p-3.5 font-bold">Harian</th>
+                <th class="p-3.5 font-bold">Mingguan / 2x Seminggu</th>
+                <th class="p-3.5 font-bold">Bulanan</th>
+                <th class="p-3.5 font-bold">3 – 12 Bulanan (Berkala)</th>
+              </tr>
+            </thead>
+            <tbody id="matrix-tbody" class="divide-y divide-slate-200 text-xs sm:text-sm">
+              <!-- Diisi oleh JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: LOGBOOK RIWAYAT INSPEKSI                                       -->
+    <!-- ===================================================================== -->
+    <div id="view-logbook" class="tab-view hidden no-print">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Logbook Riwayat Inspeksi & Pemeliharaan</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Rekaman sesi pemeriksaan yang telah disimpan sebagai bukti dokumentasi pengawasan lingkungan.</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="saveSessionToLogbook()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold transition cursor-pointer">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              <span>Rekam Sesi Sekarang</span>
+            </button>
+            <button onclick="confirmClearLogbook()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs sm:text-sm font-medium transition cursor-pointer">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+              <span>Hapus Riwayat</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="logbook-list-container" class="space-y-4">
+          <!-- Diisi oleh JS -->
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="bg-white border-t border-slate-200 py-4 mt-10 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <p>Sistem Kontrol & Checklist Pemeliharaan IPAL Medis Klinik &bull; Data tersimpan otomatis di peramban lokal.</p>
+      <p>Alur Proses: Grease Trap &rarr; Sedimentasi &rarr; Anaerob &rarr; Aerob &rarr; Filter 1 &rarr; Filter 2 &rarr; Chlorinase</p>
+    </div>
+  </footer>
+
+  <!-- ======================================================================= -->
+  <!-- JAVASCRIPT LOGIC                                                        -->
+  <!-- ======================================================================= -->
+  <script>
+    // -------------------------------------------------------------------------
+    // 1. MASTER DATA UNIT PROSES & CHECKLIST PEMELIHARAAN
+    // -------------------------------------------------------------------------
+    const IPAL_UNITS = [
+      {
+        id: 1,
+        code: 'UNIT-01',
+        name: 'Grease Trap',
+        subtitle: 'Bak Penangkap Lemak & Minyak',
+        color: 'amber',
+        badgeClass: 'bg-amber-100 text-amber-800 border-amber-200',
+        headerBg: 'bg-amber-50 border-amber-200',
+        icon: 'droplets',
+        description: 'Unit pemisah awal untuk menangkap minyak, lemak beku, dan sisa padatan kasar dari wastafel/dapur/tindakan sebelum masuk ke tangki pengolahan utama.',
+        sop: [
+          'Angkat keranjang saringan sampah padat setiap hari dan buang ke tempat sampah non-medis.',
+          'Serok lapisan lemak/minyak yang mengapung di permukaan bak sebelum mengeras menyumbat pipa.',
+          'Dilarang keras membuang cairan kimia pekat, pelarut organik, atau limbah B3 medis ke dalam grease trap.'
+        ]
+      },
+      {
+        id: 2,
+        code: 'UNIT-02',
+        name: 'Bak Sedimentasi Awal',
+        subtitle: 'Pengendapan Fisik Partikel Kasar',
+        color: 'sky',
+        badgeClass: 'bg-sky-100 text-sky-800 border-sky-200',
+        headerBg: 'bg-sky-50 border-sky-200',
+        icon: 'arrow-down-to-line',
+        description: 'Kompartemen pengendapan gravitasi untuk menahan pasir halus, endapan padat tersuspensi, dan menstabilkan debit aliran menuju reaktor biologis.',
+        sop: [
+          'Pastikan permukaan air tenang tanpa turbulensi berlebih agar proses pengendapan optimal.',
+          'Periksa lubang/ambang pelimpah (overflow) menuju ruang anaerob agar bebas dari kerak.',
+          'Lakukan penyedotan/pengurasan lumpur dasar secara berkala setiap 3 bulan sekali.'
+        ]
+      },
+      {
+        id: 3,
+        code: 'UNIT-03',
+        name: 'Biofilter Anaerob',
+        subtitle: 'Media Sarang Tawon / Bio-Ball (Tanpa Udara)',
+        color: 'indigo',
+        badgeClass: 'bg-indigo-100 text-indigo-800 border-indigo-200',
+        headerBg: 'bg-indigo-50 border-indigo-200',
+        icon: 'hexagon',
+        description: 'Reaktor biologis tanpa oksigen tempat bakteri anaerob menempel pada media honeycomb/bio-ball untuk merombak senyawa organik kompleks (BOD & COD tinggi).',
+        sop: [
+          'Pastikan tutup manhole terpasang rapat untuk menjaga kondisi kedap udara (anaerobik) dan mencegah bau.',
+          'Periksa kelancaran aliran air naik (up-flow) menembus rongga media honeycomb.',
+          'Ukur ketebalan lumpur dasar tiap 3 bulan dan inspeksi fisik media tiap 6 bulan.'
+        ]
+      },
+      {
+        id: 4,
+        code: 'UNIT-04',
+        name: 'Biofilter Aerob',
+        subtitle: 'Media Bio-Ball + Aerasi Blower',
+        color: 'cyan',
+        badgeClass: 'bg-cyan-100 text-cyan-800 border-cyan-200',
+        headerBg: 'bg-cyan-50 border-cyan-200',
+        icon: 'wind',
+        description: 'Reaktor biologis dengan suplai oksigen kontinu dari air blower untuk menguraikan sisa organik, menurunkan amonia (nitrifikasi), dan menghilangkan bau busuk.',
+        sop: [
+          'Pastikan blower udara beroperasi 24 jam nonstop dan gelembung diffuser tersebar merata.',
+          'Bersihkan saringan udara (air filter) pada unit blower setiap minggu agar tidak panas.',
+          'Periksa arus listrik (ampere) blower tiap bulan dan ganti oli/belt/membran diffuser tiap 6 bulan.'
+        ]
+      },
+      {
+        id: 5,
+        code: 'UNIT-05',
+        name: 'Tabung Filter 1 (Silika)',
+        subtitle: 'Filtrasi Fisik Pasir Silika (FRP)',
+        color: 'blue',
+        badgeClass: 'bg-blue-100 text-blue-800 border-blue-200',
+        headerBg: 'bg-blue-50 border-blue-200',
+        icon: 'filter',
+        description: 'Tabung filter bertekanan berisi pasir silika bertingkat untuk menyaring partikel kekeruhan halus (TSS) yang terbawa dari unit biologis.',
+        sop: [
+          'Pantau jarum pressure gauge harian; tekanan kerja normal di bawah 3 bar.',
+          'Lakukan Backwash (8–10 menit) dan Fast Rinse (3–5 menit) minimal 1–2 kali per minggu hingga air drain jernih.',
+          'SELALU matikan pompa transfer sesaat sebelum memutar tuas multiport valve 3-way.'
+        ]
+      },
+      {
+        id: 6,
+        code: 'UNIT-06',
+        name: 'Tabung Filter 2 (Karbon)',
+        subtitle: 'Adsorpsi Karbon Aktif (FRP)',
+        color: 'slate',
+        badgeClass: 'bg-slate-200 text-slate-800 border-slate-300',
+        headerBg: 'bg-slate-100 border-slate-300',
+        icon: 'sparkles',
+        description: 'Tabung filter kimia-fisik berisi karbon aktif untuk menyerap zat warna, bau sisa, surfaktan detergen, dan residu senyawa obat-obatan.',
+        sop: [
+          'Periksa kejernihan dan bau air keluaran pasca-karbon aktif setiap hari.',
+          'Lakukan Backwash perlahan (5–8 menit, jangan terlalu deras agar karbon tidak terbuang) dilanjutkan Fast Rinse (2–3 menit).',
+          'Ganti media karbon aktif setiap 6 bulan sekali saat daya serapnya mulai jenuh.'
+        ]
+      },
+      {
+        id: 7,
+        code: 'UNIT-07',
+        name: 'Chlorinase & Outlet',
+        subtitle: 'In-Line Chlorinator Feeder (Desinfeksi Akhir)',
+        color: 'emerald',
+        badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        headerBg: 'bg-emerald-50 border-emerald-200',
+        icon: 'shield-check',
+        description: 'Unit desinfeksi akhir menggunakan tablet klorin (TCCA 90%) untuk membunuh bakteri patogen (E. coli) sebelum air dialirkan ke saluran kota.',
+        sop: [
+          'Cek kualitas fisik air outlet setiap hari: jernih, tidak berbau, tidak berbusa, dan pH 6.0–9.0.',
+          'Periksa stok tablet klorin TCCA di dalam selongsong feeder setiap minggu dan ukur residu klorin (0.2–0.5 mg/L).',
+          'Gunakan sarung tangan karet dan masker saat membuka tutup ulir pengisian tablet klorin.'
+        ]
+      }
+    ];
+
+    const DEFAULT_TASKS = [
+      // UNIT 1: GREASE TRAP
+      {
+        id: 't-101',
+        unitId: 1,
+        title: 'Angkat keranjang saringan sampah & serok lapisan lemak beku',
+        frequency: 'Harian',
+        intervalDays: 1,
+        standard: 'Permukaan bebas kerak lemak padat',
+        procedure: 'Angkat basket strainer, buang kotoran ke kantong sampah, serok lemak mengapung.'
+      },
+      {
+        id: 't-102',
+        unitId: 1,
+        title: 'Bersihkan dinding bak grease trap & cek kelancaran pipa inlet/outlet',
+        frequency: 'Mingguan',
+        intervalDays: 7,
+        standard: 'Aliran lancar, tidak ada sumbatan pipa T',
+        procedure: 'Sikat dinding bak dari kerak sabun/minyak dan bilas saluran penghubung.'
+      },
+
+      // UNIT 2: SEDIMENTASI AWAL
+      {
+        id: 't-201',
+        unitId: 2,
+        title: 'Cek kelancaran pelimpah (overflow) & ketenangan permukaan air',
+        frequency: 'Harian',
+        intervalDays: 1,
+        standard: 'Aliran tenang (laminer), overflow bebas sampah',
+        procedure: 'Amati permukaan air bak sedimentasi dan bersihkan bibir pelimpah jika ada kotoran mengapung.'
+      },
+      {
+        id: 't-202',
+        unitId: 2,
+        title: 'Kuras/sedot endapan lumpur dasar bak sedimentasi awal',
+        frequency: '3 Bulanan',
+        intervalDays: 90,
+        standard: 'Tinggi lumpur < 30% kedalaman bak',
+        procedure: 'Sedot endapan lumpur dasar menggunakan pompa lumpur atau jasa sedot tinja/limbah.'
+      },
+
+      // UNIT 3: BIOFILTER ANAEROB
+      {
+        id: 't-301',
+        unitId: 3,
+        title: 'Cek kerapatan tutup manhole & kelancaran aliran up-flow',
+        frequency: 'Mingguan',
+        intervalDays: 7,
+        standard: 'Tutup kedap udara, tidak ada luapan balik',
+        procedure: 'Periksa seal tutup kompartemen anaerob dan pastikan air mengalir lancar ke ruang aerob.'
+      },
+      {
+        id: 't-302',
+        unitId: 3,
+        title: 'Cek ketebalan akumulasi lumpur dasar kompartemen anaerob',
+        frequency: '3 Bulanan',
+        intervalDays: 90,
+        standard: 'Lumpur tidak menyumbat rongga bawah media',
+        procedure: 'Ukur ketebalan endapan dasar; lakukan pengurasan sebagian jika lumpur terlalu tebal.'
+      },
+      {
+        id: 't-303',
+        unitId: 3,
+        title: 'Inspeksi kondisi fisik media sarang tawon (honeycomb) / bio-ball',
+        frequency: '6 Bulanan',
+        intervalDays: 180,
+        standard: 'Media terendam penuh, tidak patah/bergeser',
+        procedure: 'Buka manhole, periksa kisi penahan media dan lapisan biofilm yang menempel.'
+      },
+
+      // UNIT 4: BIOFILTER AEROB
+      {
+        id: 't-401',
+        unitId: 4,
+        title: 'Cek operasional air blower 24 jam & meratanya gelembung diffuser',
+        frequency: 'Harian',
+        intervalDays: 1,
+        standard: 'Blower ON 24 jam, gelembung merata, tidak bau busuk',
+        procedure: 'Dengarkan suara mesin blower dan amati sebaran gelembung udara di seluruh permukaan ruang aerob.'
+      },
+      {
+        id: 't-402',
+        unitId: 4,
+        title: 'Bersihkan saringan udara (air filter) pada unit blower',
+        frequency: 'Mingguan',
+        intervalDays: 7,
+        standard: 'Busa filter bersih dari debu & tidak tersumbat',
+        procedure: 'Lepas penutup filter blower, bersihkan debu dengan kuas/kompresor/cuci keringkan.'
+      },
+      {
+        id: 't-403',
+        unitId: 4,
+        title: 'Cek arus listrik (ampere) blower & pergerakan sirkulasi bio-ball',
+        frequency: 'Bulanan',
+        intervalDays: 30,
+        standard: 'Ampere sesuai nameplate, media berputar aktif',
+        procedure: 'Ukur arus dengan tang ampere dan pastikan bio-ball tidak menggumpal di sudut.'
+      },
+      {
+        id: 't-404',
+        unitId: 4,
+        title: 'Perawatan/ganti oli atau V-belt blower & cek membran diffuser',
+        frequency: '6 Bulanan',
+        intervalDays: 180,
+        standard: 'Pelumasan optimal, membran diffuser tidak robek',
+        procedure: 'Ganti oli/belt sesuai tipe blower dan bersihkan kerak pada piringan/pipa diffuser.'
+      },
+
+      // UNIT 5: TABUNG FILTER 1 (PASIR SILIKA)
+      {
+        id: 't-501',
+        unitId: 5,
+        title: 'Cek tekanan kerja pada pressure gauge inlet Tabung Filter 1',
+        frequency: 'Harian',
+        intervalDays: 1,
+        standard: 'Tekanan ≤ 3 Bar (Normal 1.0 – 2.2 Bar)',
+        procedure: 'Catat angka pressure gauge saat pompa menyala; jika naik > 0.5 bar segera lakukan backwash.'
+      },
+      {
+        id: 't-502',
+        unitId: 5,
+        title: 'Lakukan Backwash (8–10 mnt) & Fast Rinse (3–5 mnt) Filter Silika',
+        frequency: 'Mingguan',
+        intervalDays: 4, // Disarankan 2x seminggu (setiap 3-4 hari)
+        standard: 'Air drain jernih; pompa OFF saat putar valve',
+        procedure: 'Matikan pompa -> Putar ke Backwash (8-10 mnt) -> Matikan pompa -> Fast Rinse (3-5 mnt) -> Filter.'
+      },
+      {
+        id: 't-503',
+        unitId: 5,
+        title: 'Penggantian media pasir silika apabila sudah jenuh / mengeras',
+        frequency: '12 Bulanan',
+        intervalDays: 365,
+        standard: 'Butiran silika bersih & tidak membentuk saluran buntu',
+        procedure: 'Kuras media lama dari tabung FRP, cek strainer bawah, dan isi ulang pasir silika baru.'
+      },
+
+      // UNIT 6: TABUNG FILTER 2 (KARBON AKTIF)
+      {
+        id: 't-601',
+        unitId: 6,
+        title: 'Cek kejernihan, warna, dan bau air keluaran pasca-karbon aktif',
+        frequency: 'Harian',
+        intervalDays: 1,
+        standard: 'Air bening tidak berwarna & tidak berbau obat/limbah',
+        procedure: 'Ambil sampel pada keran sampling setelah tabung filter 2 dan amati secara organoleptik.'
+      },
+      {
+        id: 't-602',
+        unitId: 6,
+        title: 'Lakukan Backwash perlahan (5–8 mnt) & Fast Rinse (2–3 mnt) Karbon',
+        frequency: 'Mingguan',
+        intervalDays: 4, // 2x seminggu
+        standard: 'Tekanan < 3 bar agar butiran karbon tidak hanyut',
+        procedure: 'Matikan pompa -> Backwash perlahan 5-8 mnt -> Matikan pompa -> Fast Rinse 2-3 mnt -> Filter.'
+      },
+      {
+        id: 't-603',
+        unitId: 6,
+        title: 'Ganti media karbon aktif baru untuk menjaga daya adsorpsi',
+        frequency: '6 Bulanan',
+        intervalDays: 180,
+        standard: 'Daya serap bau, warna, & residu obat optimal',
+        procedure: 'Keluarkan media karbon lama dan isi ulang karbon aktif granular (iodine number tinggi).'
+      },
+
+      // UNIT 7: CHLORINASE & OUTLET AKHIR
+      {
+        id: 't-701',
+        unitId: 7,
+        title: 'Cek fisik air outlet akhir (jernih, tidak berbusa) & ukur pH',
+        frequency: 'Harian',
+        intervalDays: 1,
+        standard: 'pH 6.0 – 9.0; Jernih, tidak berbau & tidak berbusa',
+        procedure: 'Ukur pH menggunakan pH meter/kertas lakmus dan amati kondisi ikan/bak indikator.'
+      },
+      {
+        id: 't-702',
+        unitId: 7,
+        title: 'Cek stok tablet klorin TCCA 90% di feeder & ukur residu klorin',
+        frequency: 'Mingguan',
+        intervalDays: 7,
+        standard: 'Residu klorin aktif 0.2 – 0.5 mg/L pada outlet',
+        procedure: 'Gunakan APD (sarung tangan & masker), isi ulang tablet TCCA jika hampir habis, atur knob dosis.'
+      },
+      {
+        id: 't-703',
+        unitId: 7,
+        title: 'Pengambilan sampel uji laboratorium kualitas air limbah berkala',
+        frequency: 'Bulanan',
+        intervalDays: 30,
+        standard: 'Memenuhi Baku Mutu Air Limbah (Permen LHK)',
+        procedure: 'Ambil sampel di titik penaatan (outfall) sesuai prosedur untuk diuji di lab terakreditasi.'
+      }
+    ];
+
+    // -------------------------------------------------------------------------
+    // 2. STATE MANAGEMENT & LOCALSTORAGE
+    // -------------------------------------------------------------------------
+    const STORAGE_KEY_STATE = 'ipal_medis_checklist_state_v1';
+    const STORAGE_KEY_META = 'ipal_medis_meta_v1';
+    const STORAGE_KEY_LOGS = 'ipal_medis_logbook_v1';
+
+    let appState = {
+      taskProgress: {}, // { [taskId]: { lastCompletedDate: 'YYYY-MM-DD', lastCompletedTime: 'HH:MM', note: '' } }
+      selectedFlowUnit: 1
+    };
+
+    let appMeta = {
+      clinicName: 'Klinik Pratama Medika',
+      officerName: '',
+      leaderName: '',
+      inspectionDate: getTodayISO()
+    };
+
+    let logbookHistory = [];
+
+    function getTodayISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset();
+      const localDate = new Date(now.getTime() - offset * 60 * 1000);
+      return localDate.toISOString().split('T')[0];
+    }
+
+    function getCurrentTimeStr() {
+      const now = new Date();
+      return now.toTimeString().slice(0, 5);
+    }
+
+    function addDaysToISO(isoDateStr, days) {
+      if (!isoDateStr) return '-';
+      const parts = isoDateStr.split('-');
+      const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      d.setDate(d.getDate() + days);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function formatDateID(isoDateStr) {
+      if (!isoDateStr || isoDateStr === '-') return '-';
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+      const parts = isoDateStr.split('-');
+      if (parts.length !== 3) return isoDateStr;
+      return `${parts[2]} ${months[parseInt(parts[1], 10) - 1]} ${parts[0]}`;
+    }
+
+    function loadFromStorage() {
+      try {
+        const savedState = localStorage.getItem(STORAGE_KEY_STATE);
+        if (savedState) {
+          appState = { ...appState, ...JSON.parse(savedState) };
+        }
+        const savedMeta = localStorage.getItem(STORAGE_KEY_META);
+        if (savedMeta) {
+          appMeta = { ...appMeta, ...JSON.parse(savedMeta) };
+        }
+        const savedLogs = localStorage.getItem(STORAGE_KEY_LOGS);
+        if (savedLogs) {
+          logbookHistory = JSON.parse(savedLogs);
+        }
+      } catch (err) {
+        console.error('Gagal memuat data localStorage:', err);
+      }
+    }
+
+    function saveStateToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY_STATE, JSON.stringify(appState));
+      } catch (err) {
+        showToast('Gagal menyimpan status ke penyimpanan lokal.', 'error');
+      }
+    }
+
+    function saveMetaToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY_META, JSON.stringify(appMeta));
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function saveLogsToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(logbookHistory));
+      } catch (err) {
+        showToast('Gagal menyimpan riwayat logbook.', 'error');
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. EVALUASI STATUS JATUH TEMPO PER ITEM
+    // -------------------------------------------------------------------------
+    function evaluateTaskStatus(task) {
+      const record = appState.taskProgress[task.id];
+      const activeDate = appMeta.inspectionDate || getTodayISO();
+
+      if (!record || !record.lastCompletedDate) {
+        return {
+          isDone: false,
+          isDue: true,
+          statusLabel: 'Jatuh Tempo Hari Ini',
+          nextDueDate: activeDate,
+          lastDoneText: 'Belum pernah dicatat'
+        };
+      }
+
+      const nextDue = addDaysToISO(record.lastCompletedDate, task.intervalDays);
+      // Jika tanggal inspeksi aktif >= tanggal jatuh tempo berikutnya, maka jatuh tempo
+      const isDue = activeDate >= nextDue;
+
+      return {
+        isDone: !isDue,
+        isDue: isDue,
+        statusLabel: isDue ? 'Jatuh Tempo Hari Ini' : 'Selesai / Terjadwal',
+        nextDueDate: nextDue,
+        lastDoneText: `${formatDateID(record.lastCompletedDate)}${record.lastCompletedTime ? ' • ' + record.lastCompletedTime : ''}`
+      };
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. INTERAKSI TUGAS (CENTANG SELESAI & CATATAN)
+    // -------------------------------------------------------------------------
+    function toggleTaskComplete(taskId) {
+      const task = DEFAULT_TASKS.find(t => t.id === taskId);
+      if (!task) return;
+
+      const evalResult = evaluateTaskStatus(task);
+      const currentRecord = appState.taskProgress[taskId] || { note: '' };
+
+      if (evalResult.isDue) {
+        // Tandai selesai pada tanggal inspeksi aktif
+        appState.taskProgress[taskId] = {
+          ...currentRecord,
+          lastCompletedDate: appMeta.inspectionDate || getTodayISO(),
+          lastCompletedTime: getCurrentTimeStr()
+        };
+        showToast(`Selesai: ${task.title}`, 'success');
+      } else {
+        // Batalkan centang selesai (kembalikan ke status belum selesai)
+        appState.taskProgress[taskId] = {
+          ...currentRecord,
+          lastCompletedDate: null,
+          lastCompletedTime: null
+        };
+        showToast(`Status dibatalkan untuk: ${task.title}`, 'info');
+      }
+
+      saveStateToStorage();
+      refreshAllViews();
+    }
+
+    function updateTaskNote(taskId, noteValue) {
+      const currentRecord = appState.taskProgress[taskId] || {};
+      appState.taskProgress[taskId] = {
+        ...currentRecord,
+        note: noteValue
+      };
+      saveStateToStorage();
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. RENDER DASHBOARD STATISTIK
+    // -------------------------------------------------------------------------
+    function renderDashboardStats() {
+      const total = DEFAULT_TASKS.length;
+      let dueCount = 0;
+      let doneCount = 0;
+
+      const freqMap = {
+        'Harian': { total: 0, done: 0 },
+        'Mingguan': { total: 0, done: 0 },
+        'Bulanan': { total: 0, done: 0 },
+        '3 Bulanan': { total: 0, done: 0 },
+        '6-12 Bulanan': { total: 0, done: 0 }
+      };
+
+      DEFAULT_TASKS.forEach(task => {
+        const st = evaluateTaskStatus(task);
+        if (st.isDue) dueCount++;
+        else doneCount++;
+
+        const key = (task.frequency === '6 Bulanan' || task.frequency === '12 Bulanan') ? '6-12 Bulanan' : task.frequency;
+        if (freqMap[key]) {
+          freqMap[key].total++;
+          if (!st.isDue) freqMap[key].done++;
+        }
+      });
+
+      const pct = total > 0 ? Math.round((doneCount / total) * 100) : 0;
+
+      document.getElementById('stat-total').textContent = total;
+      document.getElementById('stat-due').textContent = dueCount;
+      document.getElementById('stat-done').textContent = doneCount;
+      document.getElementById('stat-percent').textContent = `${pct}%`;
+      document.getElementById('stat-bar').style.width = `${pct}%`;
+
+      const freqContainer = document.getElementById('freq-summary-list');
+      freqContainer.innerHTML = Object.entries(freqMap).map(([label, val]) => {
+        const isAllDone = val.done === val.total;
+        return `
+          <div class="flex items-center justify-between">
+            <span class="text-slate-300">${label}</span>
+            <span class="font-semibold ${isAllDone ? 'text-emerald-400' : 'text-amber-300'}">${val.done}/${val.total}</span>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('logbook-badge').textContent = logbookHistory.length;
+    }
+
+    function quickFilterStatus(statusVal) {
+      switchTab('checklist');
+      document.getElementById('filter-status').value = statusVal;
+      renderChecklist();
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. RENDER DAFTAR CHECKLIST UTAMA
+    // -------------------------------------------------------------------------
+    function renderChecklist() {
+      const unitFilter = document.getElementById('filter-unit').value;
+      const freqFilter = document.getElementById('filter-freq').value;
+      const statusFilter = document.getElementById('filter-status').value;
+      const searchFilter = document.getElementById('filter-search').value.trim().toLowerCase();
+
+      const container = document.getElementById('checklist-container');
+      container.innerHTML = '';
+
+      let visibleUnitCount = 0;
+
+      IPAL_UNITS.forEach(unit => {
+        if (unitFilter !== 'all' && String(unit.id) !== unitFilter) return;
+
+        // Filter tugas pada unit ini
+        const unitTasks = DEFAULT_TASKS.filter(task => {
+          if (task.unitId !== unit.id) return false;
+          if (freqFilter !== 'all' && task.frequency !== freqFilter) return false;
+
+          const evalSt = evaluateTaskStatus(task);
+          if (statusFilter === 'due' && !evalSt.isDue) return false;
+          if (statusFilter === 'done' && evalSt.isDue) return false;
+
+          if (searchFilter) {
+            const hay = `${task.title} ${task.standard} ${task.procedure} ${unit.name}`.toLowerCase();
+            if (!hay.includes(searchFilter)) return false;
+          }
+          return true;
+        });
+
+        if (unitTasks.length === 0) return;
+        visibleUnitCount++;
+
+        const doneInUnit = unitTasks.filter(t => !evaluateTaskStatus(t).isDue).length;
+
+        const unitCard = document.createElement('div');
+        unitCard.className = 'bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden';
+
+        unitCard.innerHTML = `
+          <!-- Header Unit Kompartemen -->
+          <div class="px-5 py-4 border-b ${unit.headerBg} flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-white/90 border border-slate-200/80 flex items-center justify-center font-extrabold text-sm text-slate-800 shadow-2xs shrink-0">
+                ${unit.id}
+              </div>
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="text-base font-bold text-slate-900">${unit.name}</h3>
+                  <span class="text-xs font-medium text-slate-600">&mdash; ${unit.subtitle}</span>
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 self-start sm:self-center">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white/80 text-slate-700 border border-slate-200/70">
+                Selesai: ${doneInUnit} / ${unitTasks.length}
+              </span>
+            </div>
+          </div>
+
+          <!-- Daftar Item Tugas -->
+          <div class="divide-y divide-slate-100">
+            ${unitTasks.map(task => renderTaskRowHTML(task)).join('')}
+          </div>
+        `;
+
+        container.appendChild(unitCard);
+      });
+
+      if (visibleUnitCount === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+              <i data-lucide="search-x" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-800">Tidak ada item checklist yang sesuai filter</h3>
+            <p class="text-sm text-slate-500 mt-1">Coba ubah kombinasi filter unit, jadwal frekuensi, atau kata kunci pencarian.</p>
+            <button onclick="resetFilters()" class="mt-4 px-4 py-2 rounded-xl bg-brand-600 text-white text-sm font-semibold hover:bg-brand-700 transition cursor-pointer">
+              Tampilkan Semua Item
+            </button>
+          </div>
+        `;
+      }
+
+      lucide.createIcons();
+    }
+
+    function renderTaskRowHTML(task) {
+      const st = evaluateTaskStatus(task);
+      const record = appState.taskProgress[task.id] || { note: '' };
+
+      const freqBadgeColors = {
+        'Harian': 'bg-blue-50 text-blue-700 border-blue-200',
+        'Mingguan': 'bg-purple-50 text-purple-700 border-purple-200',
+        'Bulanan': 'bg-teal-50 text-teal-700 border-teal-200',
+        '3 Bulanan': 'bg-amber-50 text-amber-800 border-amber-200',
+        '6 Bulanan': 'bg-orange-50 text-orange-800 border-orange-200',
+        '12 Bulanan': 'bg-rose-50 text-rose-800 border-rose-200'
+      };
+      const freqClass = freqBadgeColors[task.frequency] || 'bg-slate-100 text-slate-700 border-slate-200';
+
+      const statusBadge = st.isDue
+        ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+             <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
+             Jatuh Tempo
+           </span>`
+        : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+             <i data-lucide="check" class="w-3 h-3"></i>
+             Selesai
+           </span>`;
+
+      return `
+        <div class="p-4 sm:p-5 transition ${st.isDone ? 'bg-emerald-50/20' : 'hover:bg-slate-50/70'}">
+          <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+            <!-- Kiri: Checkbox + Detail Tugas -->
+            <div class="flex items-start gap-3.5 flex-1">
+              <button onclick="toggleTaskComplete('${task.id}')" aria-label="Tandai selesai ${task.title}"
+                class="mt-0.5 w-7 h-7 rounded-xl border-2 flex items-center justify-center shrink-0 transition cursor-pointer ${
+                  st.isDone
+                    ? 'bg-emerald-600 border-emerald-600 text-white shadow-xs'
+                    : 'bg-white border-slate-300 hover:border-brand-500 text-transparent'
+                }">
+                <i data-lucide="check" class="w-4 h-4 stroke-[3]"></i>
+              </button>
+
+              <div class="flex-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                  <span class="px-2.5 py-0.5 rounded-md text-xs font-bold border ${freqClass}">
+                    Jadwal: ${task.frequency}
+                  </span>
+                  ${statusBadge}
+                </div>
+
+                <h4 class="text-sm sm:text-base font-bold leading-snug ${st.isDone ? 'text-slate-600 line-through decoration-slate-300' : 'text-slate-900'}">
+                  ${task.title}
+                </h4>
+
+                <div class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                  <div class="bg-slate-50 border border-slate-200/80 rounded-lg px-3 py-2">
+                    <span class="font-semibold text-slate-500 block">Standar / Parameter Acuan:</span>
+                    <span class="font-semibold text-slate-800">${task.standard}</span>
+                  </div>
+                  <div class="bg-slate-50 border border-slate-200/80 rounded-lg px-3 py-2">
+                    <span class="font-semibold text-slate-500 block">Ringkasan SOP Tindakan:</span>
+                    <span class="text-slate-700">${task.procedure}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Kanan: Metadata Waktu & Kolom Catatan -->
+            <div class="lg:w-80 shrink-0 flex flex-col gap-2 pl-10 lg:pl-0">
+              <div class="flex items-center justify-between text-xs bg-slate-50 border border-slate-200/80 rounded-lg px-3 py-2">
+                <div>
+                  <span class="text-slate-500 block">Terakhir Dikerjakan:</span>
+                  <span class="font-semibold text-slate-800">${st.lastDoneText}</span>
+                </div>
+                <div class="text-right">
+                  <span class="text-slate-500 block">Jadwal Berikutnya:</span>
+                  <span class="font-bold ${st.isDue ? 'text-rose-600' : 'text-brand-700'}">${formatDateID(st.nextDueDate)}</span>
+                </div>
+              </div>
+
+              <div>
+                <input type="text"
+                  value="${escapeHTML(record.note || '')}"
+                  oninput="updateTaskNote('${task.id}', this.value)"
+                  placeholder="Catatan lapangan / hasil ukur (misal: pH 7.2, 1.5 bar)..."
+                  class="w-full text-xs rounded-lg border border-slate-200 bg-white px-3 py-2 text-slate-800 placeholder-slate-400 focus:border-brand-500 focus:outline-none" />
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function resetFilters() {
+      document.getElementById('filter-unit').value = 'all';
+      document.getElementById('filter-freq').value = 'all';
+      document.getElementById('filter-status').value = 'all';
+      document.getElementById('filter-search').value = '';
+      renderChecklist();
+    }
+
+    // -------------------------------------------------------------------------
+    // 7. RENDER TAB ALUR 7 TAHAP & MATRIKS JADWAL
+    // -------------------------------------------------------------------------
+    function renderFlowAndMatrix() {
+      const nodesContainer = document.getElementById('flow-nodes-container');
+      nodesContainer.innerHTML = IPAL_UNITS.map(unit => {
+        const isSelected = appState.selectedFlowUnit === unit.id;
+        return `
+          <button onclick="selectFlowUnit(${unit.id})"
+            class="text-left p-3.5 rounded-2xl border transition flex flex-col justify-between cursor-pointer ${
+              isSelected
+                ? 'bg-brand-600 text-white border-brand-600 shadow-md ring-2 ring-brand-300'
+                : 'bg-slate-50 hover:bg-white text-slate-800 border-slate-200 hover:border-brand-300'
+            }">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-extrabold px-2 py-0.5 rounded-md ${isSelected ? 'bg-white/20 text-white' : 'bg-white text-slate-700 border border-slate-200'}">
+                Tahap ${unit.id}
+              </span>
+              <i data-lucide="${unit.icon}" class="w-4 h-4 ${isSelected ? 'text-brand-100' : 'text-brand-600'}"></i>
+            </div>
+            <div>
+              <div class="font-bold text-sm leading-tight">${unit.name}</div>
+              <div class="text-[11px] mt-1 line-clamp-2 ${isSelected ? 'text-brand-100' : 'text-slate-500'}">${unit.subtitle}</div>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      // Detail Panel Unit Terpilih
+      const activeUnit = IPAL_UNITS.find(u => u.id === appState.selectedFlowUnit) || IPAL_UNITS[0];
+      const unitTasks = DEFAULT_TASKS.filter(t => t.unitId === activeUnit.id);
+
+      const detailPanel = document.getElementById('flow-detail-panel');
+      detailPanel.innerHTML = `
+        <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
+          <div class="flex-1">
+            <div class="flex items-center gap-2.5 mb-2">
+              <span class="px-3 py-1 rounded-lg text-xs font-extrabold bg-brand-600 text-white">TAHAP ${activeUnit.id}</span>
+              <h3 class="text-lg font-extrabold text-slate-900">${activeUnit.name} &mdash; ${activeUnit.subtitle}</h3>
+            </div>
+            <p class="text-sm text-slate-600 leading-relaxed mb-4">${activeUnit.description}</p>
+
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Prosedur Operasional Standar (SOP):</h4>
+            <ul class="space-y-2">
+              ${activeUnit.sop.map(step => `
+                <li class="flex items-start gap-2 text-sm text-slate-700">
+                  <i data-lucide="check-circle" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i>
+                  <span>${step}</span>
+                </li>
+              `).join('')}
+            </ul>
+          </div>
+
+          <div class="lg:w-96 bg-white rounded-xl border border-slate-200 p-4 shrink-0">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-brand-700 mb-3 flex items-center gap-1.5">
+              <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+              Jadwal Pemeliharaan Unit Ini
+            </h4>
+            <div class="space-y-2.5">
+              ${unitTasks.map(t => `
+                <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80 text-xs">
+                  <div class="font-bold text-brand-700 mb-0.5">${t.frequency}</div>
+                  <div class="font-semibold text-slate-800">${t.title}</div>
+                  <div class="text-slate-500 mt-1">Acuan: ${t.standard}</div>
+                </div>
+              `).join('')}
+            </div>
+            <button onclick="jumpToUnitChecklist(${activeUnit.id})" class="mt-4 w-full py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold transition cursor-pointer">
+              Buka Checklist Unit ${activeUnit.id}
+            </button>
+          </div>
+        </div>
+      `;
+
+      // Render Matriks Tabel Lengkap
+      const matrixTbody = document.getElementById('matrix-tbody');
+      matrixTbody.innerHTML = IPAL_UNITS.map(unit => {
+        const byFreq = (freqs) => {
+          const items = DEFAULT_TASKS.filter(t => t.unitId === unit.id && freqs.includes(t.frequency));
+          if (items.length === 0) return '<span class="text-slate-400 italic">-</span>';
+          return `<ul class="list-disc pl-4 space-y-1 text-slate-700">${items.map(i => `<li>${i.title}</li>`).join('')}</ul>`;
+        };
+
+        return `
+          <tr class="hover:bg-slate-50/80">
+            <td class="p-3.5 align-top font-bold text-slate-900">
+              <span class="text-brand-700">${unit.id}.</span> ${unit.name}
+              <div class="text-xs font-normal text-slate-500 mt-0.5">${unit.subtitle}</div>
+            </td>
+            <td class="p-3.5 align-top">${byFreq(['Harian'])}</td>
+            <td class="p-3.5 align-top">${byFreq(['Mingguan'])}</td>
+            <td class="p-3.5 align-top">${byFreq(['Bulanan'])}</td>
+            <td class="p-3.5 align-top">${byFreq(['3 Bulanan', '6 Bulanan', '12 Bulanan'])}</td>
+          </tr>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    function selectFlowUnit(unitId) {
+      appState.selectedFlowUnit = unitId;
+      saveStateToStorage();
+      renderFlowAndMatrix();
+    }
+
+    function jumpToUnitChecklist(unitId) {
+      switchTab('checklist');
+      document.getElementById('filter-unit').value = String(unitId);
+      document.getElementById('filter-freq').value = 'all';
+      document.getElementById('filter-status').value = 'all';
+      renderChecklist();
+    }
+
+    // -------------------------------------------------------------------------
+    // 8. LOGBOOK RIWAYAT & CETAK LAPORAN RESMI
+    // -------------------------------------------------------------------------
+    function saveSessionToLogbook() {
+      const inspectionDate = appMeta.inspectionDate || getTodayISO();
+      const timestamp = `${formatDateID(inspectionDate)} pukul ${getCurrentTimeStr()} WIB`;
+
+      let doneCount = 0;
+      const itemsSnapshot = DEFAULT_TASKS.map(task => {
+        const st = evaluateTaskStatus(task);
+        const rec = appState.taskProgress[task.id] || {};
+        if (!st.isDue) doneCount++;
+        return {
+          taskId: task.id,
+          unitId: task.unitId,
+          title: task.title,
+          frequency: task.frequency,
+          isDone: !st.isDue,
+          note: rec.note || ''
+        };
+      });
+
+      const logEntry = {
+        id: 'log-' + Date.now(),
+        savedAt: timestamp,
+        inspectionDate: inspectionDate,
+        clinicName: appMeta.clinicName || 'Klinik Medis',
+        officerName: appMeta.officerName || 'Petugas IPAL',
+        totalTasks: DEFAULT_TASKS.length,
+        completedTasks: doneCount,
+        items: itemsSnapshot
+      };
+
+      logbookHistory.unshift(logEntry);
+      saveLogsToStorage();
+      renderLogbook();
+      renderDashboardStats();
+      showToast('Sesi pemeriksaan berhasil direkam ke Logbook Riwayat!', 'success');
+    }
+
+    function renderLogbook() {
+      const container = document.getElementById('logbook-list-container');
+      if (logbookHistory.length === 0) {
+        container.innerHTML = `
+          <div class="rounded-2xl border border-dashed border-slate-300 p-10 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+              <i data-lucide="book-open" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-800">Belum Ada Riwayat Logbook Tersimpan</h3>
+            <p class="text-sm text-slate-500 mt-1 max-w-md mx-auto">
+              Setelah menyelesaikan pemeriksaan harian atau berkala pada tab Checklist, klik tombol <strong>"Simpan Sesi ke Logbook"</strong> untuk mengarsipkan bukti inspeksi.
+            </p>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      container.innerHTML = logbookHistory.map((entry, idx) => {
+        const pct = Math.round((entry.completedTasks / entry.totalTasks) * 100);
+        const notesList = entry.items.filter(i => i.note && i.note.trim() !== '');
+
+        return `
+          <div class="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 sm:p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-brand-100 text-brand-800">
+                    Arsip #${logbookHistory.length - idx}
+                  </span>
+                  <span class="text-sm font-bold text-slate-900">${entry.savedAt}</span>
+                </div>
+                <p class="text-xs text-slate-600 mt-1">
+                  Fasilitas: <strong>${escapeHTML(entry.clinicName)}</strong> &bull; Petugas: <strong>${escapeHTML(entry.officerName)}</strong>
+                </p>
+              </div>
+              <div class="flex items-center gap-3">
+                <div class="text-right">
+                  <span class="text-xs text-slate-500 block">Status Kepatuhan</span>
+                  <span class="text-sm font-extrabold text-emerald-700">${entry.completedTasks}/${entry.totalTasks} Item (${pct}%)</span>
+                </div>
+                <button onclick="deleteSingleLog('${entry.id}')" title="Hapus arsip ini" class="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Catatan Temuan Lapangan pada Sesi Ini -->
+            <div class="mt-3">
+              <span class="text-xs font-semibold text-slate-600 block mb-1.5">Catatan / Parameter Lapangan Tercatat:</span>
+              ${notesList.length > 0
+                ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    ${notesList.map(n => `
+                      <div class="bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs">
+                        <span class="font-bold text-slate-800">${escapeHTML(n.title)}:</span>
+                        <span class="text-brand-700 font-medium"> ${escapeHTML(n.note)}</span>
+                      </div>
+                    `).join('')}
+                   </div>`
+                : `<p class="text-xs italic text-slate-400">Tidak ada catatan tambahan khusus pada sesi ini.</p>`
+              }
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    function deleteSingleLog(logId) {
+      logbookHistory = logbookHistory.filter(l => l.id !== logId);
+      saveLogsToStorage();
+      renderLogbook();
+      renderDashboardStats();
+      showToast('Satu entri riwayat logbook dihapus.', 'info');
+    }
+
+    function printReport() {
+      // Pastikan berada di tab checklist agar tabel cetak ter-render sempurna
+      switchTab('checklist');
+
+      // Isi Header & TTD Print
+      document.getElementById('print-clinic-name').textContent = appMeta.clinicName || 'Fasilitas Kesehatan / Klinik';
+      document.getElementById('print-date').textContent = formatDateID(appMeta.inspectionDate || getTodayISO());
+      document.getElementById('print-officer').textContent = appMeta.officerName || '-';
+      document.getElementById('print-timestamp').textContent = `${formatDateID(getTodayISO())} ${getCurrentTimeStr()} WIB`;
+
+      document.getElementById('print-sign-officer').textContent = appMeta.officerName
+        ? `( ${appMeta.officerName} )`
+        : '( ........................................ )';
+      document.getElementById('print-sign-leader').textContent = appMeta.leaderName
+        ? `( ${appMeta.leaderName} )`
+        : '( ........................................ )';
+
+      // Isi Tabel Print
+      const tbody = document.getElementById('print-checklist-tbody');
+      tbody.innerHTML = DEFAULT_TASKS.map((task, index) => {
+        const unit = IPAL_UNITS.find(u => u.id === task.unitId);
+        const st = evaluateTaskStatus(task);
+        const rec = appState.taskProgress[task.id] || {};
+        const statusStr = st.isDone ? 'SELESAI' : 'JATUH TEMPO';
+        const noteStr = [
+          rec.lastCompletedDate ? `Tgl: ${formatDateID(rec.lastCompletedDate)}` : '',
+          rec.note ? rec.note : ''
+        ].filter(Boolean).join(' | ');
+
+        return `
+          <tr>
+            <td style="text-align: center;">${index + 1}</td>
+            <td><strong>${unit.id}. ${unit.name}</strong></td>
+            <td>${task.title}</td>
+            <td>${task.frequency}</td>
+            <td>${task.standard}</td>
+            <td style="text-align: center; font-weight: bold;">${statusStr}</td>
+            <td>${escapeHTML(noteStr) || '-'}</td>
+          </tr>
+        `;
+      }).join('');
+
+      setTimeout(() => {
+        window.print();
+      }, 150);
+    }
+
+    // -------------------------------------------------------------------------
+    // 9. EXPORT / IMPORT JSON & RESET HARIAN
+    // -------------------------------------------------------------------------
+    function exportBackupJSON() {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        meta: appMeta,
+        state: appState,
+        logbook: logbookHistory
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Backup_IPAL_Medis_${getTodayISO()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('File backup JSON berhasil diunduh.', 'success');
+    }
+
+    function importBackupJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed.meta) appMeta = { ...appMeta, ...parsed.meta };
+          if (parsed.state) appState = { ...appState, ...parsed.state };
+          if (Array.isArray(parsed.logbook)) logbookHistory = parsed.logbook;
+
+          saveMetaToStorage();
+          saveStateToStorage();
+          saveLogsToStorage();
+          syncMetaInputs();
+          refreshAllViews();
+          showToast('Data backup JSON berhasil dipulihkan!', 'success');
+        } catch (err) {
+          showToast('Format file JSON tidak valid.', 'error');
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    function confirmResetDaily() {
+      openConfirmModal(
+        'Reset Checklist Harian?',
+        'Tindakan ini akan mengatur ulang status item berjadwal HARIAN agar siap dicentang kembali untuk hari/shift berikutnya. Jadwal mingguan, bulanan, dan logbook tetap aman.',
+        () => {
+          DEFAULT_TASKS.forEach(t => {
+            if (t.frequency === 'Harian' && appState.taskProgress[t.id]) {
+              appState.taskProgress[t.id].lastCompletedDate = null;
+              appState.taskProgress[t.id].lastCompletedTime = null;
+            }
+          });
+          saveStateToStorage();
+          refreshAllViews();
+          showToast('Checklist harian berhasil direset.', 'info');
+        }
+      );
+    }
+
+    function confirmClearLogbook() {
+      if (logbookHistory.length === 0) {
+        showToast('Riwayat logbook sudah kosong.', 'info');
+        return;
+      }
+      openConfirmModal(
+        'Hapus Semua Riwayat Logbook?',
+        'Seluruh arsip riwayat pemeriksaan yang tersimpan di peramban ini akan dihapus permanen. Pastikan Anda sudah mencetak laporan atau mengunduh backup JSON terlebih dahulu.',
+        () => {
+          logbookHistory = [];
+          saveLogsToStorage();
+          renderLogbook();
+          renderDashboardStats();
+          showToast('Seluruh riwayat logbook telah dihapus.', 'info');
+        }
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // 10. NAVIGASI TAB, MODAL & TOAST HELPERS
+    // -------------------------------------------------------------------------
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`view-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('bg-brand-600', 'text-white', 'shadow-xs');
+        btn.classList.add('bg-white', 'text-slate-700', 'border', 'border-slate-200');
+      });
+
+      const activeBtn = document.getElementById(`tab-btn-${tabName}`);
+      activeBtn.classList.remove('bg-white', 'text-slate-700', 'border', 'border-slate-200');
+      activeBtn.classList.add('bg-brand-600', 'text-white', 'shadow-xs');
+
+      if (tabName === 'flow') renderFlowAndMatrix();
+      if (tabName === 'logbook') renderLogbook();
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const cancelBtn = document.getElementById('confirm-cancel-btn');
+      const okBtn = document.getElementById('confirm-ok-btn');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        cancelBtn.onclick = null;
+        okBtn.onclick = null;
+      };
+
+      cancelBtn.onclick = cleanup;
+      okBtn.onclick = () => {
+        cleanup();
+        if (onConfirm) onConfirm();
+      };
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+
+      const styles = {
+        success: 'bg-emerald-900 text-white border-emerald-700',
+        error: 'bg-rose-900 text-white border-rose-700',
+        info: 'bg-slate-900 text-white border-slate-700'
+      };
+      const icons = {
+        success: 'check-circle-2',
+        error: 'alert-circle',
+        info: 'info'
+      };
+
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-medium transition-all duration-300 ${styles[type] || styles.info}`;
+      toast.innerHTML = `
+        <i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0"></i>
+        <span class="flex-1">${escapeHTML(message)}</span>
+      `;
+
+      container.appendChild(toast);
+      lucide.createIcons();
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function escapeHTML(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // -------------------------------------------------------------------------
+    // 11. INISIALISASI APLIKASI
+    // -------------------------------------------------------------------------
+    function syncMetaInputs() {
+      const clinicInput = document.getElementById('meta-clinic');
+      const officerInput = document.getElementById('meta-officer');
+      const leaderInput = document.getElementById('meta-leader');
+      const dateInput = document.getElementById('meta-date');
+
+      clinicInput.value = appMeta.clinicName || '';
+      officerInput.value = appMeta.officerName || '';
+      leaderInput.value = appMeta.leaderName || '';
+      dateInput.value = appMeta.inspectionDate || getTodayISO();
+
+      clinicInput.oninput = (e) => { appMeta.clinicName = e.target.value; saveMetaToStorage(); };
+      officerInput.oninput = (e) => { appMeta.officerName = e.target.value; saveMetaToStorage(); };
+      leaderInput.oninput = (e) => { appMeta.leaderName = e.target.value; saveMetaToStorage(); };
+      dateInput.onchange = (e) => {
+        appMeta.inspectionDate = e.target.value || getTodayISO();
+        saveMetaToStorage();
+        refreshAllViews();
+      };
+    }
+
+    function refreshAllViews() {
+      renderDashboardStats();
+      renderChecklist();
+      renderFlowAndMatrix();
+      renderLogbook();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadFromStorage();
+      syncMetaInputs();
+      refreshAllViews();
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
